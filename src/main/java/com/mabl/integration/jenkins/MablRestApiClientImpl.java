@@ -17,7 +17,6 @@ import com.mabl.integration.jenkins.domain.GetLabelsResult;
 import hudson.ProxyConfiguration;
 import hudson.util.Secret;
 import jenkins.model.Jenkins;
-import org.apache.commons.lang.StringUtils;
 import org.apache.http.Header;
 import org.apache.http.HttpHost;
 import org.apache.http.HttpResponse;
@@ -64,6 +63,7 @@ import static com.mabl.integration.jenkins.MablStepConstants.REQUEST_TIMEOUT_MIL
 import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.apache.http.HttpStatus.SC_NOT_FOUND;
 import static org.apache.http.HttpStatus.SC_OK;
+import hudson.Util;
 
 /**
  * mabl runner to launch all plans for a given
@@ -159,7 +159,7 @@ public class MablRestApiClientImpl implements MablRestApiClient {
         provider.setCredentials(AuthScope.ANY, creds);
 
         // Set proxy credentials if provided
-        if (proxy != null && (!StringUtils.isBlank(proxy.getUserName()) || !StringUtils.isBlank(proxy.getPassword()))) {
+        if (proxy != null && (Util.fixEmptyAndTrim(proxy.getUserName()) != null || Util.fixEmptyAndTrim(proxy.getPassword()) != null)) {
             final Credentials credentials = new UsernamePasswordCredentials(
                     proxy.getUserName() == null ? "" : proxy.getUserName(),
                     proxy.getPassword()
