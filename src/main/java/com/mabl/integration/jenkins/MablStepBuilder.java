@@ -30,7 +30,6 @@ import hudson.util.ListBoxModel;
 import hudson.util.Secret;
 import net.sf.json.JSONObject;
 import jenkins.tasks.SimpleBuildStep;
-import org.apache.commons.lang.StringUtils;
 import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
@@ -59,11 +58,11 @@ import static com.mabl.integration.jenkins.MablStepConstants.MABL_API_BASE_URL;
 import static com.mabl.integration.jenkins.MablStepConstants.PLUGIN_SYMBOL;
 import static com.mabl.integration.jenkins.MablStepConstants.TEST_OUTPUT_XML_FILENAME;
 import static java.util.concurrent.TimeUnit.SECONDS;
-import static org.apache.commons.lang.StringUtils.trimToNull;
 
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Optional;
+import hudson.Util;
 /**
  * mabl custom build step
  */
@@ -96,14 +95,14 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
             final String applicationId
     ) {
         this.restApiKeyId = restApiKeyId;
-        this.environmentId = trimToNull(environmentId);
-        this.applicationId = trimToNull(applicationId);
+        this.environmentId = Util.fixEmptyAndTrim(environmentId);
+        this.applicationId = Util.fixEmptyAndTrim(applicationId);
     }
 
     @DataBoundSetter
     public void setLabels(String labels) {
         String value = labels;
-        if (!StringUtils.isEmpty(labels)) {
+        if (Util.fixEmpty(labels) != null) {
             value = labels.trim().replaceAll(",[\\s]+", ",");
         }
         this.labels = value;
@@ -445,7 +444,7 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
                 }
             }
 
-            if (StringUtils.isBlank(value)) {
+            if (Util.fixEmptyAndTrim(value) == null) {
                 return FormValidation.warning("Provide a credentials ID");
             }
 
@@ -463,7 +462,7 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
                 @AncestorInPath Item item
         ) {
             Jenkins.get().checkPermission(Job.CONFIGURE);
-            if (StringUtils.isBlank(restApiKeyId)) {
+            if (Util.fixEmptyAndTrim(restApiKeyId) == null) {
                 return getSelectValidApiKeyListBoxModel();
             }
 
@@ -532,7 +531,7 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
                 @AncestorInPath Item item
         ) {
             Jenkins.get().checkPermission(Job.CONFIGURE);
-            if (StringUtils.isBlank(restApiKeyId)) {
+            if (Util.fixEmptyAndTrim(restApiKeyId) == null) {
                 return getSelectValidApiKeyListBoxModel();
             }
 
@@ -596,7 +595,7 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
         public FormValidation doCheckMablBranch(
                 @QueryParameter String value
         ) {
-            if (StringUtils.isEmpty(value)) {
+            if (Util.fixEmpty(value) == null) {
                 return FormValidation.ok();
             }
 

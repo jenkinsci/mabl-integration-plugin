@@ -1,12 +1,12 @@
 package com.mabl.integration.jenkins.domain;
 
+import hudson.Util;
 import com.google.gson.annotations.SerializedName;
 
 import java.util.Arrays;
 import java.util.Collection;
 
 import static org.springframework.util.StringUtils.commaDelimitedListToStringArray;
-import static org.apache.commons.lang.StringUtils.isBlank;
 
 public class CreateDeploymentPayload {
     final String environmentId;
@@ -21,9 +21,9 @@ public class CreateDeploymentPayload {
     public CreateDeploymentPayload(String environmentId, String applicationId, String planLabels, String mablBranch, CreateDeploymentProperties properties, String revision) {
         this.environmentId = environmentId;
         this.applicationId = applicationId;
-        this.planLabels = isBlank(planLabels) ? null :
+        this.planLabels = Util.fixEmptyAndTrim(planLabels) == null ? null :
                 Arrays.asList(commaDelimitedListToStringArray(planLabels));
-        this.sourceControlTag = isBlank(mablBranch) ? null : mablBranch;
+        this.sourceControlTag = Util.fixEmptyAndTrim(mablBranch) == null ? null : mablBranch;
         this.revision = revision; // Setting the revision into Root properties
         if (properties != null && properties.getPlan_overrides() != null) {
             this.plan_overrides = properties.getPlan_overrides();
