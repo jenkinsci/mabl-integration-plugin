@@ -2,7 +2,6 @@ package com.mabl.integration.jenkins;
 
 import hudson.model.Hudson;
 import jenkins.model.Jenkins;
-import org.apache.commons.lang.StringUtils;
 import org.apache.http.message.BasicHeader;
 
 import java.io.IOException;
