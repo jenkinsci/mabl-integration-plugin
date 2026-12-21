@@ -193,6 +193,9 @@ Note that
 
 ### Change Log
 
+#### v0.0.52 (12/21/2026)
+- Removed Commons Lang usage
+
 #### v0.0.51 (05/20/2025)
 - Added support for browser selection (multiSelect) -[chrome, firefox, webkit, edge]
 - Added support for revision (An arbitrary Supplied String)

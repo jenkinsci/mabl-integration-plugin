@@ -30,7 +30,6 @@ import hudson.util.ListBoxModel;
 import hudson.util.Secret;
 import net.sf.json.JSONObject;
 import jenkins.tasks.SimpleBuildStep;
-import org.apache.commons.lang.StringUtils;
 import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
@@ -49,6 +48,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
 import java.util.logging.Logger;
 
 import static com.mabl.integration.jenkins.MablStepConstants.BUILD_STEP_DISPLAY_NAME;
@@ -59,7 +59,8 @@ import static com.mabl.integration.jenkins.MablStepConstants.MABL_API_BASE_URL;
 import static com.mabl.integration.jenkins.MablStepConstants.PLUGIN_SYMBOL;
 import static com.mabl.integration.jenkins.MablStepConstants.TEST_OUTPUT_XML_FILENAME;
 import static java.util.concurrent.TimeUnit.SECONDS;
-import static org.apache.commons.lang.StringUtils.trimToNull;
+import static hudson.Util.fixEmpty;
+import static hudson.Util.fixEmptyAndTrim;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -96,14 +97,14 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
             final String applicationId
     ) {
         this.restApiKeyId = restApiKeyId;
-        this.environmentId = trimToNull(environmentId);
-        this.applicationId = trimToNull(applicationId);
+        this.environmentId = fixEmptyAndTrim(environmentId);
+        this.applicationId = fixEmptyAndTrim(applicationId);
     }
 
     @DataBoundSetter
     public void setLabels(String labels) {
         String value = labels;
-        if (!StringUtils.isEmpty(labels)) {
+        if (fixEmpty(labels) != null) {
             value = labels.trim().replaceAll(",[\\s]+", ",");
         }
         this.labels = value;
@@ -445,7 +446,7 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
                 }
             }
 
-            if (StringUtils.isBlank(value)) {
+            if (fixEmptyAndTrim(value) == null) {
                 return FormValidation.warning("Provide a credentials ID");
             }
 
@@ -463,7 +464,16 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
                 @AncestorInPath Item item
         ) {
             Jenkins.get().checkPermission(Job.CONFIGURE);
-            if (StringUtils.isBlank(restApiKeyId)) {
+            return fillItemsWithClient(restApiKeyId, disableSslVerification, item, this::getApplicationIdItems);
+        }
+
+        private ListBoxModel fillItemsWithClient(
+                final String restApiKeyId,
+                final boolean disableSslVerification,
+                final Item item,
+                final Function<MablRestApiClient, ListBoxModel> itemsLoader
+        ) {
+            if (fixEmptyAndTrim(restApiKeyId) == null) {
                 return getSelectValidApiKeyListBoxModel();
             }
 
@@ -478,7 +488,7 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
                 }
             }
 
-            StringCredentials credentials = CredentialsMatchers.firstOrNull(
+            final StringCredentials credentials = CredentialsMatchers.firstOrNull(
                     CredentialsProvider.lookupCredentials(
                             StringCredentials.class,
                             item,
@@ -492,12 +502,7 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
                 throw new IllegalStateException("No credentials found for API key provided");
             }
 
-            final MablRestApiClient client =
-                    createMablRestApiClient(
-                            credentials.getSecret(),
-                            disableSslVerification
-                    );
-            return getApplicationIdItems(client);
+            return itemsLoader.apply(createMablRestApiClient(credentials.getSecret(), disableSslVerification));
         }
 
         private ListBoxModel getApplicationIdItems(
@@ -532,41 +537,7 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
                 @AncestorInPath Item item
         ) {
             Jenkins.get().checkPermission(Job.CONFIGURE);
-            if (StringUtils.isBlank(restApiKeyId)) {
-                return getSelectValidApiKeyListBoxModel();
-            }
-
-            if (item == null) {
-                if (!Jenkins.get().hasPermission(Jenkins.ADMINISTER)) {
-                    return new ListBoxModel();
-                }
-            } else {
-                if (!item.hasPermission(Item.EXTENDED_READ)
-                        && !item.hasPermission(CredentialsProvider.USE_ITEM)) {
-                    return new ListBoxModel();
-                }
-            }
-
-            StringCredentials credentials = CredentialsMatchers.firstOrNull(
-                    CredentialsProvider.lookupCredentials(
-                            StringCredentials.class,
-                            item,
-                            item instanceof Queue.Task ? Tasks.getAuthenticationOf((Queue.Task) item) : ACL.SYSTEM,
-                            Collections.emptyList()
-                    ),
-                    CredentialsMatchers.withId(restApiKeyId)
-            );
-
-            if (credentials == null) {
-                throw new IllegalStateException("No credentials found for API key provided");
-            }
-
-            final MablRestApiClient client =
-                    createMablRestApiClient(
-                            credentials.getSecret(),
-                            disableSslVerification
-                    );
-            return getEnvironmentIdItems(client);
+            return fillItemsWithClient(restApiKeyId, disableSslVerification, item, this::getEnvironmentIdItems);
         }
 
         private ListBoxModel getEnvironmentIdItems(final MablRestApiClient client) {
@@ -596,7 +567,7 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
         public FormValidation doCheckMablBranch(
                 @QueryParameter String value
         ) {
-            if (StringUtils.isEmpty(value)) {
+            if (fixEmpty(value) == null) {
                 return FormValidation.ok();
             }
 

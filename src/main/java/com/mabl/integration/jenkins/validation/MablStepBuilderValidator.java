@@ -12,7 +12,7 @@ import static com.mabl.integration.jenkins.MablStepConstants.FORM_APPLICATION_ID
 import static com.mabl.integration.jenkins.MablStepConstants.FORM_ENVIRONMENT_ID_LABEL;
 import static hudson.util.FormValidation.error;
 import static hudson.util.FormValidation.okWithMarkup;
-import static org.apache.commons.lang.StringUtils.trimToNull;
+import static hudson.Util.fixEmptyAndTrim;
 
 /**
  * mabl result from deployment event creation
@@ -56,9 +56,9 @@ public class MablStepBuilderValidator {
         try {
 
             // TODO MOVE into validator class when we add remote validation
-            final String restApiKeyClean = trimToNull(restApiKeyId);
-            final String applicationIdClean = trimToNull(applicationId);
-            final String environmentIdClean = trimToNull(environmentId);
+            final String restApiKeyClean = fixEmptyAndTrim(restApiKeyId);
+            final String applicationIdClean = fixEmptyAndTrim(applicationId);
+            final String environmentIdClean = fixEmptyAndTrim(environmentId);
 
             if (restApiKeyClean == null) {
                 return error("Non-empty %s required", FORM_API_KEY_LABEL);
