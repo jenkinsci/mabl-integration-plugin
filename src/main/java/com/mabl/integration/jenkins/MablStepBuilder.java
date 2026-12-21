@@ -48,6 +48,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
 import java.util.logging.Logger;
 
 import static com.mabl.integration.jenkins.MablStepConstants.BUILD_STEP_DISPLAY_NAME;
@@ -463,6 +464,15 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
                 @AncestorInPath Item item
         ) {
             Jenkins.get().checkPermission(Job.CONFIGURE);
+            return fillItemsWithClient(restApiKeyId, disableSslVerification, item, this::getApplicationIdItems);
+        }
+
+        private ListBoxModel fillItemsWithClient(
+                final String restApiKeyId,
+                final boolean disableSslVerification,
+                final Item item,
+                final Function<MablRestApiClient, ListBoxModel> itemsLoader
+        ) {
             if (fixEmptyAndTrim(restApiKeyId) == null) {
                 return getSelectValidApiKeyListBoxModel();
             }
@@ -478,7 +488,7 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
                 }
             }
 
-            StringCredentials credentials = CredentialsMatchers.firstOrNull(
+            final StringCredentials credentials = CredentialsMatchers.firstOrNull(
                     CredentialsProvider.lookupCredentials(
                             StringCredentials.class,
                             item,
@@ -492,12 +502,7 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
                 throw new IllegalStateException("No credentials found for API key provided");
             }
 
-            final MablRestApiClient client =
-                    createMablRestApiClient(
-                            credentials.getSecret(),
-                            disableSslVerification
-                    );
-            return getApplicationIdItems(client);
+            return itemsLoader.apply(createMablRestApiClient(credentials.getSecret(), disableSslVerification));
         }
 
         private ListBoxModel getApplicationIdItems(
@@ -532,41 +537,7 @@ public class MablStepBuilder extends Builder implements SimpleBuildStep {
                 @AncestorInPath Item item
         ) {
             Jenkins.get().checkPermission(Job.CONFIGURE);
-            if (fixEmptyAndTrim(restApiKeyId) == null) {
-                return getSelectValidApiKeyListBoxModel();
-            }
-
-            if (item == null) {
-                if (!Jenkins.get().hasPermission(Jenkins.ADMINISTER)) {
-                    return new ListBoxModel();
-                }
-            } else {
-                if (!item.hasPermission(Item.EXTENDED_READ)
-                        && !item.hasPermission(CredentialsProvider.USE_ITEM)) {
-                    return new ListBoxModel();
-                }
-            }
-
-            StringCredentials credentials = CredentialsMatchers.firstOrNull(
-                    CredentialsProvider.lookupCredentials(
-                            StringCredentials.class,
-                            item,
-                            item instanceof Queue.Task ? Tasks.getAuthenticationOf((Queue.Task) item) : ACL.SYSTEM,
-                            Collections.emptyList()
-                    ),
-                    CredentialsMatchers.withId(restApiKeyId)
-            );
-
-            if (credentials == null) {
-                throw new IllegalStateException("No credentials found for API key provided");
-            }
-
-            final MablRestApiClient client =
-                    createMablRestApiClient(
-                            credentials.getSecret(),
-                            disableSslVerification
-                    );
-            return getEnvironmentIdItems(client);
+            return fillItemsWithClient(restApiKeyId, disableSslVerification, item, this::getEnvironmentIdItems);
         }
 
         private ListBoxModel getEnvironmentIdItems(final MablRestApiClient client) {
